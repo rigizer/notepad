@@ -80,6 +80,13 @@ const app        = express();
 const httpServer = createServer(app);
 const io         = new Server(httpServer, { maxHttpBufferSize: 2 * 1024 * 1024 });
 
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Security-Policy', "script-src 'self'; object-src 'none'; base-uri 'none'");
+  next();
+});
+
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.get('/health', (_req, res) => {
@@ -108,6 +115,11 @@ function broadcastUsers(): void {
 // ---------------------------------------------------------------------------
 // Socket.IO
 // ---------------------------------------------------------------------------
+function validChannel(payload: { channelId: number }): boolean {
+  return Number.isInteger(payload?.channelId)
+    && payload.channelId >= 0 && payload.channelId < NUM_CHANNELS;
+}
+
 io.on('connection', (socket: Socket) => {
   console.log(`[ws] connected: ${socket.id}`);
 
@@ -116,8 +128,9 @@ io.on('connection', (socket: Socket) => {
   broadcastUsers();
 
   // ── Join a channel ──────────────────────────────────────────────────────
-  socket.on('joinChannel', ({ channelId }: { channelId: number }) => {
-    if (channelId < 0 || channelId >= NUM_CHANNELS) return;
+  socket.on('joinChannel', (payload: { channelId: number }) => {
+    if (!validChannel(payload)) return;
+    const { channelId } = payload;
     socket.join(roomName(channelId));
     const ch = channels[channelId];
     socket.emit('channelInit', {
@@ -130,8 +143,9 @@ io.on('connection', (socket: Socket) => {
   });
 
   // ── Leave a channel ─────────────────────────────────────────────────────
-  socket.on('leaveChannel', ({ channelId }: { channelId: number }) => {
-    if (channelId < 0 || channelId >= NUM_CHANNELS) return;
+  socket.on('leaveChannel', (payload: { channelId: number }) => {
+    if (!validChannel(payload)) return;
+    const { channelId } = payload;
     socket.leave(roomName(channelId));
     broadcastUsers(); // update per-channel counts for everyone
   });
@@ -142,8 +156,8 @@ io.on('connection', (socket: Socket) => {
     content:   string;
     version:   number;
   }) => {
+    if (!validChannel(payload) || !Number.isSafeInteger(payload.version)) return;
     const { channelId, content, version } = payload;
-    if (channelId < 0 || channelId >= NUM_CHANNELS) return;
     if (typeof content !== 'string') return;
 
     const ch = channels[channelId];
@@ -174,8 +188,8 @@ io.on('connection', (socket: Socket) => {
 
   // ── Title update (last-write-wins, no versioning needed) ────────────────
   socket.on('updateTitle', (payload: { channelId: number; title: string }) => {
+    if (!validChannel(payload)) return;
     const { channelId, title } = payload;
-    if (channelId < 0 || channelId >= NUM_CHANNELS) return;
     if (typeof title !== 'string') return;
 
     channels[channelId].title = title.slice(0, 100);
