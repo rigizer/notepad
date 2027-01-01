@@ -24,9 +24,9 @@
 
 | 구분 | 기술 |
 |---|---|
-| 런타임 | Node.js 20 |
-| 언어 | TypeScript 5 |
-| HTTP 서버 | Express 4 |
+| 런타임 | Node.js 26 |
+| 언어 | TypeScript 7 |
+| HTTP 서버 | Express 5 |
 | 실시간 통신 | Socket.IO 4 (WebSocket) |
 | 영속성 | 로컬 파일 (`data/channels.json`) |
 | 컨테이너 | Docker + Docker Compose |
@@ -187,11 +187,11 @@ body 높이가 바뀌면 `height: 100%`를 사용하는 하위 flex 컨테이너
 ### 12. 멀티 스테이지 Docker 빌드
 
 ```
-builder 스테이지   node:20-alpine  →  tsc 컴파일
-runner 스테이지    node:20-alpine  →  prod 의존성 + dist/ + public/ 만 포함
+builder 스테이지   node:26-alpine  →  tsc 컴파일
+runner 스테이지    node:26-alpine  →  prod 의존성 + dist/ + public/ 만 포함
 ```
 
-빌드 도구(ts-node, typescript 등)를 최종 이미지에서 제외해 이미지 크기를 최소화합니다.
+빌드 도구(TypeScript)를 최종 이미지에서 제외해 이미지 크기를 최소화합니다.
 
 ---
 
@@ -199,9 +199,9 @@ runner 스테이지    node:20-alpine  →  prod 의존성 + dist/ + public/ 만
 
 ### 사전 준비
 
-- Node.js 20 이상
+- Node.js 26 이상
 
-### 개발 모드 (ts-node)
+### 개발 모드 (컴파일 후 실행)
 
 ```bash
 npm install
